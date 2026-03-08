@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CamScan</title>
+
+    <!--
+    ╔═══════════╗
+    ║  FAVICON  ║
+    ╚═══════════╝
+    -->
+    
+    <link rel="icon" type="image" href="windows.jpg">
+
+    <!-- Google Fonts: VT323 = retro terminal text, Share Tech Mono = clean monospace numbers -->
+    <link href="https://fonts.googleapis.com/css2?family=VT323&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+
+    <!-- All styles live in styles.css -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     LEFT COLUMN — camera feed + stats bar
+═══════════════════════════════════════════════════════════════════ -->
+<div class="left-col">
+
+    <!-- Title + live status message -->
+    <div class="header">
+        <h2>>> SYS.CAM_SCAN_v3.1</h2>
+        <div id="status">BOOTING...</div>
+    </div>
+
+    <!-- Camera area: canvas sits here; overlays are absolutely positioned children -->
+    <div class="cam-wrapper">
+        <!-- Hidden video source — frames are pulled from here into the canvas -->
+        <video id="webcam" autoplay muted playsinline></video>
+
+        <!-- Canvas where video frames AND detection overlays are drawn every 60fps -->
+        <canvas id="canvas"></canvas>
+
+        <!-- Animated sweep line for visual effect -->
+        <div class="scanline"></div>
+
+        <!-- Red flash overlay — activated by JS when a person is detected -->
+        <div class="alert-flash" id="alert-flash"></div>
+    </div>
+
+    <!-- Live stat boxes: camera FPS, detector FPS, unique objects, active targets -->
+    <div class="stats-bar">
+        <div class="stat-box">CAM FPS<span id="stat-fps">--</span></div>
+        <div class="stat-box">DET FPS<span id="stat-det-fps">--</span></div>
+        <div class="stat-box">UNIQUE OBJ<span id="stat-unique">0</span></div>
+        <div class="stat-box">ACTIVE NOW<span id="stat-active">0</span></div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     RIGHT COLUMN — three stacked panels
+═══════════════════════════════════════════════════════════════════ -->
+<div class="right-col">
+
+    <!-- PANEL 1: Active Targets — rebuilt every detection tick -->
+    <div class="panel">
+        <div class="panel-title">>> ACTIVE TARGETS</div>
+        <div class="targets-list" id="targets-list">
+            <div style="color:rgba(255,255,255,0.2);font-size:1rem;">NO TARGETS IN VIEW</div>
+        </div>
+        <!-- Threat level meter below the target list -->
+        <div style="margin-top:8px;">
+            <div style="font-size:0.9rem;color:rgba(255,0,200,0.6);letter-spacing:1px;">THREAT LEVEL</div>
+            <div class="threat-meter">
+                <!-- Each bar is activated individually by setThreatLevel() in script.js -->
+                <div class="threat-bar" id="tb0"></div>
+                <div class="threat-bar" id="tb1"></div>
+                <div class="threat-bar" id="tb2"></div>
+                <div class="threat-bar" id="tb3"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANEL 2: Scrolling event log — flex:1 makes it grow to fill available space -->
+    <div class="panel" style="flex:1;display:flex;flex-direction:column;overflow:hidden;">
+        <div class="panel-title">>> EVENT LOG</div>
+        <div class="terminal-log" id="log-container">
+            <div class="log-entry"><span class="log-time">[SYS]</span> System initialized.</div>
+        </div>
+    </div>
+
+    <!-- PANEL 3: Tag cloud of every unique class seen since page load -->
+    <div class="panel">
+        <div class="panel-title">>> OBJECTS CATALOGUED</div>
+        <div class="uniques-list" id="uniques-list"></div>
+    </div>
+</div>
+
+<!--
+    script.js uses ES module syntax (import) so type="module" is required.
+    Modules are deferred by default — runs after the DOM is fully parsed.
+    Placed at the end of body so all element IDs above are available.
+-->
+<script type="module" src="script.js"></script>
+
+</body>
+</html>

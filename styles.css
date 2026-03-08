@@ -1,0 +1,198 @@
+/* ── CSS CUSTOM PROPERTIES (theme palette) ─────────────────────
+   All colors defined once here so they're easy to retheme.
+   Changing --pink to a different hex will ripple everywhere.   */
+:root {
+    --pink:   #ff00c8; /* primary accent — headings, borders, log timestamps */
+    --cyan:   #00ffcc; /* secondary accent — panel borders, object boxes     */
+    --orange: #ff6a00; /* vehicle threat color                               */
+    --red:    #ff2020; /* person threat color + alert flash                  */
+    --yellow: #ffe600; /* animal threat color                                */
+    --bg:     #050505; /* near-black background                              */
+}
+
+/* ── RESET ─────────────────────────────────────────────────────
+   border-box makes width/height include padding, not just content.
+   Prevents layout surprises with borders and paddings.          */
+* { box-sizing: border-box; }
+
+/* ── BODY LAYOUT ───────────────────────────────────────────────
+   Full viewport, horizontal flex, no scrollbars.
+   Two children: .left-col (camera) and .right-col (panels).    */
+body {
+    font-family: 'VT323', monospace;
+    background: var(--bg);
+    color: var(--pink);
+    margin: 0;
+    padding: 12px;
+    display: flex;
+    gap: 12px;
+    height: 100vh;
+    overflow: hidden; /* prevents scrollbars from appearing during layout */
+}
+
+/* ── CRT SCANLINES OVERLAY ─────────────────────────────────────
+   A full-screen pseudo-element that sits above everything (z-index 100).
+   Two layered gradients:
+     1. Alternating transparent/dark horizontal bands = scanlines
+     2. Faint RGB color fringing = CRT chromatic aberration
+   pointer-events: none so clicks pass through to the UI.       */
+body::after {
+    content: "";
+    position: fixed; inset: 0;
+    background:
+        linear-gradient(rgba(18,16,16,0) 50%, rgba(0,0,0,0.22) 50%),
+        linear-gradient(90deg, rgba(255,0,0,0.04), rgba(0,255,0,0.02), rgba(0,0,255,0.04));
+    background-size: 100% 2px, 3px 100%; /* scanlines every 2px, RGB stripes every 3px */
+    pointer-events: none;
+    z-index: 100;
+}
+
+/* ── LEFT COLUMN ───────────────────────────────────────────────
+   Takes up 2/3 of available width (flex: 2).
+   min-width: 0 allows it to shrink below content width.        */
+.left-col { flex: 2; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+
+/* ── HEADER BAR ────────────────────────────────────────────────
+   Title on the left, status message on the right.              */
+.header { display: flex; justify-content: space-between; align-items: center; }
+h2 { margin: 0; font-size: 1.8rem; text-shadow: 0 0 12px var(--pink); letter-spacing: 3px; }
+#status { font-size: 1.3rem; color: var(--cyan); text-shadow: 0 0 6px var(--cyan); }
+
+/* ── CAMERA WRAPPER ────────────────────────────────────────────
+   flex: 1 makes it fill all remaining vertical space.
+   Position relative so overlay children (scanline, alert) can
+   be positioned absolutely inside it.                          */
+.cam-wrapper {
+    position: relative; flex: 1; min-height: 0;
+    display: flex; align-items: center; justify-content: center;
+}
+
+/* ── VIDEO ELEMENT ─────────────────────────────────────────────
+   Hidden — we draw video frames manually onto the canvas instead.
+   This gives us full control over what's rendered each frame.  */
+video { display: none; }
+
+/* ── MAIN CANVAS ───────────────────────────────────────────────
+   max-width/max-height: 100% keeps it inside the wrapper.
+   The pink glow border matches the theme.                      */
+canvas#canvas {
+    max-width: 100%; max-height: 100%;
+    border: 2px solid var(--pink);
+    box-shadow: 0 0 24px rgba(255,0,200,0.35);
+    background: #000; display: block;
+}
+
+/* ── SWEEP SCANLINE ────────────────────────────────────────────
+   A thin glowing line that animates from top to bottom on a
+   3-second loop — gives the impression of an active camera scan. */
+.scanline {
+    position: absolute; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+    opacity: 0.4; pointer-events: none;
+    animation: sweep 3s linear infinite;
+}
+@keyframes sweep { 0% { top: 0% } 100% { top: 100% } }
+
+/* ── ALERT FLASH ───────────────────────────────────────────────
+   Red border that flares up when a person is detected.
+   Triggered by adding the .active class from JS.
+   The animation fades it out over 0.6s, then it's invisible again. */
+.alert-flash {
+    position: absolute; inset: 0;
+    border: 4px solid var(--red);
+    box-shadow: inset 0 0 30px rgba(255,32,32,0.3);
+    pointer-events: none; opacity: 0;
+}
+.alert-flash.active { animation: flash 0.6s ease-out forwards; }
+@keyframes flash { 0% { opacity:1 } 100% { opacity:0 } }
+
+/* ── STATS BAR ─────────────────────────────────────────────────
+   Four equal boxes below the camera showing live numbers.      */
+.stats-bar { display: flex; gap: 8px; }
+.stat-box {
+    flex: 1; border: 1px solid var(--pink);
+    background: rgba(255,0,200,0.05);
+    padding: 6px 10px; font-size: 1.1rem; color: var(--pink); text-align: center;
+}
+/* The number inside each stat box — bigger and cyan-glowing    */
+.stat-box span { display: block; color: var(--cyan); font-size: 1.6rem; text-shadow: 0 0 8px var(--cyan); }
+
+/* ── RIGHT COLUMN ──────────────────────────────────────────────
+   Takes up 1/3 of width (flex: 1), min/max to keep it usable.
+   Stacks three panels vertically.                              */
+.right-col { flex: 1; display: flex; flex-direction: column; gap: 10px; min-width: 220px; max-width: 320px; }
+
+/* ── PANEL (shared style for all three right-col boxes) ────────
+   Cyan border with a faint inner glow.                         */
+.panel {
+    border: 2px solid var(--cyan);
+    background: rgba(0,255,204,0.04);
+    box-shadow: inset 0 0 15px rgba(0,255,204,0.07);
+    padding: 10px 12px;
+}
+/* Panel heading row with a divider line underneath             */
+.panel-title {
+    color: var(--pink); font-size: 1.1rem; letter-spacing: 2px;
+    margin-bottom: 8px; text-shadow: 0 0 8px var(--pink);
+    border-bottom: 1px solid rgba(255,0,200,0.3); padding-bottom: 4px;
+}
+
+/* ── ACTIVE TARGETS LIST ───────────────────────────────────────
+   Vertical list of detected objects, updated by updateTargetsPanel(). */
+.targets-list { display: flex; flex-direction: column; gap: 4px; min-height: 60px; }
+
+/* Each detected object gets one chip row                       */
+.target-chip {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 4px 8px; font-size: 1.15rem;
+    border-left: 3px solid var(--cyan);
+    background: rgba(0,255,204,0.07);
+    animation: chipIn 0.15s ease-out; /* slides in from the left */
+}
+@keyframes chipIn { from { transform:translateX(-10px); opacity:0 } to { transform:none; opacity:1 } }
+
+/* Threat-category color variants for the left border + tint    */
+.threat-person { border-color: var(--red);    background: rgba(255,32,32,0.1); }
+.threat-vehicle { border-color: var(--orange); background: rgba(255,106,0,0.1); }
+.threat-animal { border-color: var(--yellow);  background: rgba(255,230,0,0.1); }
+.threat-object { border-color: var(--cyan);    background: rgba(0,255,204,0.07); }
+.target-name { color: #fff; }
+/* Share Tech Mono renders numbers more crisply than VT323      */
+.target-conf { font-family: 'Share Tech Mono', monospace; font-size: 0.9rem; }
+
+/* ── EVENT LOG ─────────────────────────────────────────────────
+   Scrollable list that grows downward. Capped at 80 entries in JS.
+   scrollbar-color styles the Firefox/Chrome scrollbar to theme. */
+.terminal-log {
+    flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 2px;
+    scrollbar-width: thin; scrollbar-color: var(--pink) transparent;
+}
+.log-entry { font-size: 1.05rem; color: var(--cyan); border-bottom: 1px dashed rgba(0,255,204,0.15); padding-bottom: 2px; line-height: 1.4; }
+.log-time  { color: var(--pink); margin-right: 6px; }      /* [HH:MM:SS] timestamp */
+.log-tag   { font-size: 0.85rem; padding: 1px 4px; margin-right: 5px; } /* threat badge */
+
+/* Threat badge background colors per category                  */
+.tag-PERSON  { background: var(--red);    color: #000; }
+.tag-VEHICLE { background: var(--orange); color: #000; }
+.tag-ANIMAL  { background: var(--yellow); color: #000; }
+.tag-OBJECT  { background: #333; color: var(--cyan); }
+.log-name { color: #fff; }
+
+/* ── OBJECTS CATALOGUED ────────────────────────────────────────
+   Wrapping tag cloud of every unique object seen this session.  */
+.uniques-list { display: flex; flex-wrap: wrap; gap: 5px; }
+.unique-tag {
+    font-size: 1rem; padding: 2px 8px;
+    border: 1px solid rgba(0,255,204,0.4); color: var(--cyan);
+    background: rgba(0,255,204,0.05);
+}
+
+/* ── THREAT LEVEL METER ────────────────────────────────────────
+   Four equal bars that light up based on the highest threat in frame.
+   0 = object (cyan), 1 = animal (yellow), 2 = vehicle (orange), 3 = person (red) */
+.threat-meter { display: flex; gap: 4px; margin-top: 4px; }
+.threat-bar { flex: 1; height: 8px; background: rgba(255,255,255,0.1); transition: background 0.3s; }
+.active-0 { background: var(--cyan); }
+.active-1 { background: var(--yellow); }
+.active-2 { background: var(--orange); }
+.active-3 { background: var(--red); box-shadow: 0 0 8px var(--red); }
